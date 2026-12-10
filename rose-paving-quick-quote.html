@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rose Paving — Get a quote</title>
+<meta name="claude:search" content="A full-screen guided chat for a paving company. The assistant asks one question at a time in large type, with big answer buttons and a progress bar, to collect a commercial quote request or route accounting, careers and help questions. Similar in feel to conversational insurance sign-up chats.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1d1b19; --muted:#6f6a64; --paper:#f6f2ec; --card:#ffffff;
+    --brand:#a3192c; --brand-dark:#7d1222; --line:#e4ddd3; --ok:#2f7a4b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+  .shell{min-height:100%;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.02em}
+  .mono{width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-family:Fraunces,serif;font-weight:600}
+  .status{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#c9c2b8}
+  .dot.on{background:var(--ok)}
+  .progress{height:4px;background:var(--line);margin:0 28px;border-radius:4px;overflow:hidden;opacity:0;transition:opacity .3s}
+  .progress.show{opacity:1}
+  .progress span{display:block;height:100%;width:0;background:var(--brand);transition:width .5s ease}
+  main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px 40px}
+  .stage{width:100%;max-width:640px}
+  .history{display:flex;flex-direction:column;gap:6px;margin-bottom:28px;min-height:0}
+  .history .h{font-size:14px;color:var(--muted);display:flex;gap:8px;align-items:baseline;animation:fade .3s ease}
+  .history .h b{color:var(--ink);font-weight:500}
+  .bot{display:flex;gap:16px;align-items:flex-start}
+  .avatar{flex:none;width:56px;height:56px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-family:Fraunces,serif;font-size:24px;box-shadow:0 6px 18px rgba(163,25,44,.25)}
+  .say{font-family:Fraunces,serif;font-size:clamp(24px,4vw,34px);line-height:1.25;margin:4px 0 0}
+  .say p{margin:0 0 10px}
+  .say a{color:var(--brand)}
+  .typing{display:inline-flex;gap:6px;padding:14px 0}
+  .typing i{width:9px;height:9px;border-radius:50%;background:#bdb5aa;animation:blink 1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  .answers{margin:30px 0 0 72px;display:flex;flex-wrap:wrap;gap:12px}
+  .pill{border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:14px 22px;font:500 16px Inter,sans-serif;cursor:pointer;transition:all .15s}
+  .pill:hover,.pill:focus-visible{background:var(--ink);color:#fff;outline:none}
+  .pill.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .pill.primary:hover{background:var(--brand-dark)}
+  form.input{margin:30px 0 0 72px;display:flex;gap:12px;align-items:center}
+  form.input input{flex:1;font:400 22px Inter,sans-serif;border:0;border-bottom:2px solid var(--ink);background:transparent;padding:10px 2px;color:var(--ink)}
+  form.input input:focus{outline:none;border-bottom-color:var(--brand)}
+  form.input button{width:52px;height:52px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:22px;cursor:pointer}
+  form.input button:disabled{opacity:.35;cursor:default}
+  .hint{margin:10px 0 0 72px;font-size:13px;color:var(--muted);min-height:18px}
+  .done{margin:30px 0 0 72px;padding:18px 20px;background:var(--card);border:1px solid var(--line);border-radius:14px;display:none;gap:14px;align-items:center}
+  .done.show{display:flex}
+  .check{width:36px;height:36px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:20px;flex:none}
+  footer{text-align:center;font-size:12px;color:var(--muted);padding:14px}
+  .demo-flag{font-size:12px;background:#fff3cd;color:#6b5100;border-radius:6px;padding:2px 8px;margin-left:8px}
+  @keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .fadein{animation:fade .35s ease}
+  @media (max-width:560px){.answers,form.input,.hint,.done{margin-left:0}.avatar{width:44px;height:44px;font-size:19px}header{padding:14px 16px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><div class="mono">R</div>Rose Paving</div>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Connecting…</span></div>
+  </header>
+  <div class="progress" id="progress"><span id="bar"></span></div>
+
+  <main>
+    <div class="stage">
+      <div class="history" id="history" aria-live="polite"></div>
+      <div class="bot">
+        <div class="avatar" aria-hidden="true">R</div>
+        <div class="say fadein" id="say"><div class="typing"><i></i><i></i><i></i></div></div>
+      </div>
+      <div class="answers" id="answers"></div>
+      <form class="input" id="form" autocomplete="on">
+        <input id="text" type="text" placeholder="Type your answer" aria-label="Your answer">
+        <button type="submit" id="send" aria-label="Send">&rarr;</button>
+      </form>
+      <div class="hint" id="hint"></div>
+      <div class="done" id="done"><div class="check">&#10003;</div><div>Your request is in. Our team has your details and will reach out within one business day.</div></div>
+    </div>
+  </main>
+  <footer>Automated assistant for Rose Paving. Please don't share payment or personal ID details.</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/botframework-directlinejs@0.15.5/dist/directline.js"></script>
+<script>
+(function () {
+  var TOKEN_ENDPOINT = "https://dc5f99beb0d047b097659210bbc1d9.a0.environment.api.powerplatform.com/powervirtualagents/botsbyschema/ark_RosePavingWebsiteAssistantDev/directline/token?api-version=2022-03-01-preview";
+  var USER = { id: "web-" + Math.random().toString(36).slice(2), name: "Visitor" };
+
+  var $say = document.getElementById("say"), $answers = document.getElementById("answers"),
+      $history = document.getElementById("history"), $form = document.getElementById("form"),
+      $text = document.getElementById("text"), $hint = document.getElementById("hint"),
+      $bar = document.getElementById("bar"), $progress = document.getElementById("progress"),
+      $done = document.getElementById("done"), $dot = document.getElementById("dot"),
+      $statusText = document.getElementById("statusText");
+
+  // Tracking data from the page URL, kept for the visit.
+  var p = new URLSearchParams(location.search), ctx;
+  // On the website this page opens inside the launcher window, so reuse the tracking the site already saved.
+  try { ctx = JSON.parse(sessionStorage.getItem("rose.pagecontext.v2") || sessionStorage.getItem("rp_page_context") || "null"); } catch (e) {}
+  if (!ctx || ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid"].some(function(k){return p.get(k);})) {
+    ctx = { utm_source:p.get("utm_source")||"", utm_medium:p.get("utm_medium")||"", utm_campaign:p.get("utm_campaign")||"",
+            utm_term:p.get("utm_term")||"", utm_content:p.get("utm_content")||"", gclid:p.get("gclid")||"",
+            referrer:document.referrer||"", landing_page:location.origin+location.pathname };
+    try { sessionStorage.setItem("rp_page_context", JSON.stringify(ctx)); } catch (e) {}
+  }
+
+  // Quote progress, worked out from what the bot asks.
+  var steps = [
+    [/commercial property/i, 1], [/your name/i, 2], [/phone/i, 3], [/email/i, 4],
+    [/what work/i, 5], [/address/i, 6], [/log your request/i, 7]
+  ];
+  function progressFor(t) {
+    for (var i = 0; i < steps.length; i++) if (steps[i][0].test(t)) return steps[i][1];
+    return 0;
+  }
+  function setProgress(n) {
+    if (!n) return;
+    $progress.classList.add("show");
+    $bar.style.width = Math.min(100, Math.round(n / 7 * 100)) + "%";
+  }
+
+  function hintFor(t) {
+    if (/phone/i.test(t)) { $text.type = "tel"; $text.autocomplete = "tel"; return "10 digits, like 630-555-0142"; }
+    if (/email/i.test(t)) { $text.type = "email"; $text.autocomplete = "email"; return ""; }
+    if (/your name/i.test(t)) { $text.type = "text"; $text.autocomplete = "name"; return "First and last name"; }
+    if (/address/i.test(t)) { $text.type = "text"; $text.autocomplete = "street-address"; return "Street, city, state and ZIP"; }
+    $text.type = "text"; $text.autocomplete = "off"; return "";
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function render(text) {
+    var safe = esc(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    return safe.split(/\n{2,}/).map(function (para) { return "<p>" + para.replace(/\n/g, "<br>") + "</p>"; }).join("");
+  }
+
+  var typingTimer = null, lastBotText = "";
+  function showTyping() {
+    $say.innerHTML = '<div class="typing"><i></i><i></i><i></i></div>';
+  }
+  function showBot(text, actions) {
+    clearTimeout(typingTimer);
+    lastBotText = text;
+    $say.classList.remove("fadein"); void $say.offsetWidth; $say.classList.add("fadein");
+    $say.innerHTML = render(text);
+    $answers.innerHTML = "";
+    (actions || []).forEach(function (a, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "pill";
+      b.textContent = a.title || a.value;
+      b.addEventListener("click", function () { send(a.value || a.title, a.title || a.value); });
+      $answers.appendChild(b);
+    });
+    var n = progressFor(text); setProgress(n);
+    $hint.textContent = hintFor(text);
+    if (/contact you within one business day/i.test(text)) { $done.classList.add("show"); setProgress(7); $bar.style.width = "100%"; }
+    if (!actions || !actions.length) setTimeout(function () { $text.focus(); }, 50);
+  }
+
+  function addHistory(q, a) {
+    var row = document.createElement("div"); row.className = "h";
+    row.innerHTML = '<span>' + esc(q.replace(/\s+/g, " ").slice(0, 60)) + '</span><b>' + esc(a) + '</b>';
+    $history.appendChild(row);
+    while ($history.children.length > 4) $history.removeChild($history.firstChild);
+  }
+
+  var directLine = null;
+  function send(value, label) {
+    if (!directLine || !value) return;
+    addHistory(lastBotText, label || value);
+    $answers.innerHTML = ""; $text.value = ""; $hint.textContent = "";
+    showTyping();
+    directLine.postActivity({ from: USER, type: "message", text: value }).subscribe(function () {}, function () {
+      showBot("Sorry, that didn't go through. Please try again.", []);
+    });
+  }
+
+  $form.addEventListener("submit", function (e) { e.preventDefault(); var v = $text.value.trim(); if (v) send(v); });
+
+  // Bot messages can arrive in a burst; show them in order, each for a moment.
+  var queue = [], showing = false;
+  function pump() {
+    if (showing || !queue.length) return;
+    showing = true;
+    var a = queue.shift();
+    showBot(a.text, a.actions);
+    setTimeout(function () { showing = false; pump(); }, queue.length ? 1400 : 0);
+  }
+
+
+  // Preview mode: used only when the live bot can't be reached (for example inside a preview frame).
+  function runDemo() {
+    $dot.classList.add("on"); $statusText.innerHTML = 'Preview<span class="demo-flag">offline demo</span>';
+    var flow = {
+      start: { t: "Hi, I'm Rose Paving's automated assistant. How can we help?", a: ["Request a Quote","Accounting","Careers","Need Help"] },
+      "Request a Quote": { t: "Happy to help. Is this a commercial property?", a: ["Yes","No, residential"] },
+      "No, residential": { t: "Thanks for asking. Rose Paving focuses on commercial properties, so we can't take on residential work. Is there anything else we can help with?", a: ["Request a Quote","Need Help"] },
+      "Yes": { t: "Great. Can I get your name?", next: "phone" },
+      phone: { t: "Thanks. Best phone number?", next: "email" },
+      email: { t: "And an email for the quote?", next: "work" },
+      work: { t: "Briefly, what work do you need? For example paving, striping, sealcoating or repairs.", next: "address" },
+      address: { t: "Last one. What's the property address? You can skip this.", a: ["Skip for now"], next: "log" },
+      log: { t: "Thanks. One moment while we log your request.", then: "done" },
+      done: { t: "Done. An Account Executive for your area will contact you within one business day. Anything else we can help with?", a: ["Need Help"] },
+      "Accounting": { t: "Vendor invoices go to ap@rosepaving.com (please include the invoice number). For customer billing, email accountingservices@rosepaving.com.", a: ["Request a Quote","Need Help"] },
+      "Careers": { t: "You can see open roles and apply on our careers page. Our HR team handles applications.", a: ["Request a Quote","Need Help"] },
+      "Need Help": { t: "Please call Customer Service. Would you like us to send your details to Customer Service for a callback?", a: ["Yes, call me back","No thanks"] },
+      "Yes, call me back": { t: "What's your name?", next: "cbphone" },
+      cbphone: { t: "What's your 10-digit phone number?", next: "cbdesc" },
+      cbdesc: { t: "Can you briefly describe the issue? Please don't include payment details or sensitive personal information.", next: "cbdone" },
+      cbdone: { t: "Thank you. Customer Service has been notified and will call you back shortly.", a: ["Request a Quote"] },
+      "No thanks": { t: "No problem. You can call Customer Service anytime. Is there anything else we can help with?", a: ["Request a Quote"] }
+    };
+    var pending = null;
+    function play(key) {
+      var n = flow[key]; if (!n) return;
+      showTyping();
+      setTimeout(function () {
+        showBot(n.t, (n.a || []).map(function (x) { return { title: x, value: x }; }));
+        pending = n.next || null;
+        if (n.then) setTimeout(function () { play(n.then); }, 1800);
+      }, 700);
+    }
+    directLine = { postActivity: function (act) {
+      var v = act.text;
+      var key = flow[v] && !pending ? v : (pending || (flow[v] ? v : null));
+      if (v === "Skip for now") key = "log";
+      if (flow[v] && (v === "Yes" || v === "Need Help" || v === "Request a Quote" || v === "Accounting" || v === "Careers" || v === "No thanks" || v === "No, residential" || v === "Yes, call me back")) key = v;
+      pending = null;
+      if (key) play(key); else play("start");
+      return { subscribe: function () {} };
+    } };
+    play("start");
+  }
+
+  fetch(TOKEN_ENDPOINT).then(function (r) { return r.json(); }).then(function (t) {
+    directLine = new DirectLine.DirectLine({ token: t.token });
+    directLine.connectionStatus$.subscribe(function (s) {
+      if (s === 2) { $dot.classList.add("on"); $statusText.textContent = "Online"; }
+      if (s === 4 || s === 5) { $dot.classList.remove("on"); $statusText.textContent = "Offline"; }
+    });
+    directLine.activity$.subscribe(function (a) {
+        if (a.type !== "message" || !a.from || a.from.id === USER.id) return;
+        var actions = [];
+        if (a.suggestedActions && a.suggestedActions.actions) actions = a.suggestedActions.actions;
+        (a.attachments || []).forEach(function (att) {
+          var c = att.content || {};
+          (c.buttons || []).forEach(function (b) { actions.push({ title: b.title, value: b.value }); });
+        });
+        if (a.text || actions.length) queue.push({ text: a.text || "", actions: actions });
+        pump();
+      });
+    directLine.postActivity({ from: USER, type: "event", name: "pageContext", value: ctx }).subscribe(function(){}, function(){});
+    directLine.postActivity({ from: USER, type: "event", name: "startConversation", value: {} }).subscribe(function(){}, function(){});
+    typingTimer = setTimeout(function () {
+      if (!lastBotText) showBot("Hi, I'm Rose Paving's automated assistant. How can we help?", [
+        {title:"Request a Quote",value:"Request a Quote"},{title:"Accounting",value:"Accounting"},
+        {title:"Careers",value:"Careers"},{title:"Need Help",value:"Need Help"}]);
+    }, 8000);
+  }).catch(function () { runDemo(); });
+})();
+</script>
+</body>
+</html>
