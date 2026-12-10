@@ -136,8 +136,15 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
   function render(text) {
     var safe = esc(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    safe = safe.replace(PHONE_RE, function (m) { return isSample(m) ? m : '<a href="' + telHref(m) + '">' + m + '</a>'; });
     return safe.split(/\n{2,}/).map(function (para) { return "<p>" + para.replace(/\n/g, "<br>") + "</p>"; }).join("");
   }
+
+  // Phone numbers in bot messages become tap-to-call links, and the first one also gets a Call button.
+  var PHONE_RE = /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}\b/g;
+  function isSample(m) { return /555[\s.-]?\d{4}$/.test(m); }
+  var csPhone = null;
+  function telHref(m) { var d = m.replace(/\D/g, ""); if (d.length === 10) d = "1" + d; return "tel:+" + d; }
 
   var typingTimer = null, lastBotText = "";
   function showTyping() {
@@ -156,6 +163,16 @@
       b.addEventListener("click", function () { send(a.value || a.title, a.title || a.value); });
       $answers.appendChild(b);
     });
+    var phones = (text.match(PHONE_RE) || []).filter(function (m) { return !isSample(m); });
+    if (phones.length && /customer service/i.test(text)) csPhone = phones[0];
+    if (csPhone && /customer service/i.test(text)) {
+      phones = [csPhone];
+      var call = document.createElement("a");
+      call.className = "pill primary"; call.href = telHref(phones[0]);
+      call.textContent = "Call " + phones[0];
+      call.style.textDecoration = "none";
+      $answers.insertBefore(call, $answers.firstChild);
+    }
     var n = progressFor(text); setProgress(n);
     $hint.textContent = hintFor(text);
     if (/contact you within one business day/i.test(text)) { $done.classList.add("show"); setProgress(7); $bar.style.width = "100%"; }
@@ -209,12 +226,12 @@
       done: { t: "Done. An Account Executive for your area will contact you within one business day. Anything else we can help with?", a: ["Need Help"] },
       "Accounting": { t: "Vendor invoices go to ap@rosepaving.com (please include the invoice number). For customer billing, email accountingservices@rosepaving.com.", a: ["Request a Quote","Need Help"] },
       "Careers": { t: "You can see open roles and apply on our careers page. Our HR team handles applications.", a: ["Request a Quote","Need Help"] },
-      "Need Help": { t: "Please call Customer Service. Would you like us to send your details to Customer Service for a callback?", a: ["Yes, call me back","No thanks"] },
+      "Need Help": { t: "Please call Customer Service at (760) 277-4518. Would you like us to send your details to Customer Service for a callback?", a: ["Yes, call me back","No thanks"] },
       "Yes, call me back": { t: "What's your name?", next: "cbphone" },
       cbphone: { t: "What's your 10-digit phone number?", next: "cbdesc" },
       cbdesc: { t: "Can you briefly describe the issue? Please don't include payment details or sensitive personal information.", next: "cbdone" },
       cbdone: { t: "Thank you. Customer Service has been notified and will call you back shortly.", a: ["Request a Quote"] },
-      "No thanks": { t: "No problem. You can call Customer Service anytime. Is there anything else we can help with?", a: ["Request a Quote"] }
+      "No thanks": { t: "No problem. You can call Customer Service at (760) 277-4518 anytime. Is there anything else we can help with?", a: ["Request a Quote"] }
     };
     var pending = null;
     function play(key) {
